@@ -20,7 +20,7 @@ URL:            http://www.sqlite.org/
 Source0:        http://www.sqlite.org/2018/%{name1}-src-%{realver}.zip
 
 BuildArch:      noarch
-ExclusiveArch: %{ix86} x86_64
+ExclusiveArch: %{ix86} x86_64 %{arm}
 
 # Don't try to link against pthreads even if it is available
 Patch1001:      sqlite-dont-search-for-pthreads-on-non-unix.patch
