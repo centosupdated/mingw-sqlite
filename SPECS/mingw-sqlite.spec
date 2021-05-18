@@ -2,8 +2,8 @@
 
 %global name1 sqlite
 
-%global realver 3220000
-%global rpmver 3.22.0.0
+%global realver 3260000
+%global rpmver 3.26.0.0
 
 # bcond default logic is nicely backwards...
 %bcond_with tcl
@@ -11,7 +11,7 @@
 
 Name:           mingw-%{name1}
 Version:        %{rpmver}
-Release:        3%{?dist}
+Release:        1%{?dist}
 Summary:        MinGW Windows port of sqlite embeddable SQL database engine
 
 License:        Public Domain
@@ -20,8 +20,72 @@ URL:            http://www.sqlite.org/
 Source0:        http://www.sqlite.org/2018/%{name1}-src-%{realver}.zip
 
 BuildArch:      noarch
-ExclusiveArch: %{ix86} x86_64 %{arm}
+ExclusiveArch: %{ix86} x86_64
 
+### Patches are copied from RHEL-8 spec-file ###
+# Support a system-wide lemon template
+Patch1: sqlite-3.6.23-lemon-system-template.patch
+# Shut up stupid tests depending on system settings of allowed open fd's
+Patch2: sqlite-3.7.7.1-stupid-openfiles-test.patch
+# sqlite >= 3.7.10 is buggy if malloc_usable_size() is detected, disable it:
+# https://bugzilla.redhat.com/show_bug.cgi?id=801981
+# http://bugs.debian.org/cgi-bin/bugreport.cgi?bug=665363
+Patch3: sqlite-3.12.2-no-malloc-usable-size.patch
+# Temporary workaround for failed percentile test, see patch for details
+Patch4: sqlite-3.8.0-percentile-test.patch
+# Disable test failing due to tcl regression. Details in patch file.
+Patch6: sqlite-3.8.10.1-tcl-regress-tests.patch
+# Disable test date-2.2c on i686
+Patch7: sqlite-3.16-datetest-2.2c.patch
+# Modify sync2.test to pass with DIRSYNC turned off
+Patch8: sqlite-3.18.0-sync2-dirsync.patch
+# Fix for CVE-2019-8457 (rhbz#1723338)
+# https://www.sqlite.org/src/info/90acdbfce9c08858
+Patch9: sqlite-3.26.0-out-of-bounds-read.patch
+# Fix for CVE-2019-13752
+Patch10: sqlite-3.26-CVE-2019-13752.patch
+# Fix for CVE-2019-13753
+Patch11: sqlite-3.26-CVE-2019-13753.patch
+# Fix for CVE-2019-13734
+Patch12: sqlite-3.26.0-CVE-2019-13734.patch
+# Fix for CVE-2019-19924
+Patch13: sqlite-3.26.0-CVE-2019-19924.patch
+# Fix for CVE-2019-19923
+Patch14: sqlite-3.26.0-CVE-2019-19923.patch
+# Fix for CVE-2019-19925
+Patch15: sqlite-3.26.0-CVE-2019-19925.patch
+# Fix for CVE-2019-19959
+Patch16: sqlite-3.26.0-CVE-2019-19959.patch
+# Fix for issues found by covscan
+Patch17: sqlite-3.26.0-zPath-covscan.patch
+# Fix for CVE-2019-20218
+Patch18: sqlite-3.26.0-CVE-2019-20218.patch
+# Fix for CVE-2020-6405
+Patch19: sqlite-3.26.0-CVE-2020-6405.patch
+# Fix for CVE-2020-9327
+Patch20: sqlite-3.26.0-CVE-2020-9327.patch
+# Fix for CVE-2019-16168
+Patch21: sqlite-3.26.0-CVE-2019-16168.patch
+# Fix for CVE-2019-5018
+Patch22: sqlite-3.26.0-CVE-2019-5018.patch
+# Fix for CVE-2020-13632
+Patch23: sqlite-3.26.0-CVE-2020-13632.patch
+# Fix for CVE-2020-13631
+Patch24: sqlite-3.26.0-CVE-2020-13631.patch
+# Fix for CVE-2020-13630
+Patch25: sqlite-3.26.0-CVE-2020-13630.patch
+# Fix for CVE-2020-13434
+# upstream commit: https://www.sqlite.org/src/info/d08d3405878d394e
+Patch26: sqlite-3.26.0-CVE-2020-13434.patch
+# Fix for CVE-2020-15358
+# upstream commit: https://www.sqlite.org/src/info/10fa79d00f8091e5
+Patch27: sqlite-3.26.0-CVE-2020-15358.patch
+
+#end-of-patches-from-RHEL
+######################
+
+
+# mingw specific patches
 # Don't try to link against pthreads even if it is available
 Patch1001:      sqlite-dont-search-for-pthreads-on-non-unix.patch
 
@@ -138,6 +202,36 @@ This package contains static cross-compiled library
 
 %prep
 %setup -q -n %{name1}-src-%{realver}
+
+%patch1 -p1
+%patch2 -p1
+%patch3 -p1
+%patch4 -p1
+%patch6 -p1
+%ifarch %{ix86}
+%patch7 -p1
+%endif
+%patch8 -p1
+%patch9 -p1
+%patch10 -p1
+%patch11 -p1
+%patch12 -p1
+%patch13 -p1
+%patch14 -p1
+%patch15 -p1
+%patch16 -p1
+%patch17 -p1
+%patch18 -p1
+%patch19 -p1
+%patch20 -p1
+%patch21 -p1
+%patch22 -p1
+%patch23 -p1
+%patch24 -p1
+%patch25 -p1
+%patch26 -p1
+%patch27 -p1
+
 %patch1001 -p0 -b .pthread
 %patch1002 -p0 -b .cc
 autoreconf -i --force
@@ -223,6 +317,24 @@ find $RPM_BUILD_ROOT -name "*.la" -delete
 
 
 %changelog
+
+* Mon Nov 30 2020 Uri Lublin <uril@redhat.com> - 3.26.0.0-1
+- Rebase to sqlite 3.26.0
+- Fix CVE-2019-8457  CVE-2019-13752 CVE-2019-13753 CVE-2019-13734
+- Fix CVE-2019-19924 CVE-2019-19923 CVE-2019-19925 CVE-2019-19959
+- Fix CVE-2019-20218 CVE-2020-6405  CVE-2020-9327  CVE-2019-5018
+- Fix CVE-2019-16168
+  Resolves: rhbz#1826898
+- Fix CVE-2020-13632
+  Resolves: rhbz#1845615
+- Fix CVE-2020-13631
+  Resolves: rhbz#1845475
+- Fix CVE-2020-13630
+  Resolves: rhbz#1845212
+- Fix CVE-2020-13434
+  Resolves: rhbz#1845851
+- Fix CVE-2020-15358
+
 * Tue Aug 14 2018 Victor Toso <victortoso@redhat.com> - 3.22.0.0-3
 - ExclusiveArch: i686, x86_64
 - Related: rhbz#1615874
